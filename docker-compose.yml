@@ -18,12 +18,13 @@ services:
     env_file:
       - path: ./Back-end/.env
         required: false
-    # "environment" tem prioridade sobre o env_file
+    # "environment" tem prioridade sobre o env_file.
+    # Os valores ${...} vêm do arquivo .env da raiz (modelo: .env.example).
     environment:
       DB_HOST: database
-      DB_USER: dev_user
-      DB_PASSWORD: devpassword
-      DB_NAME: wagegap_db
+      DB_USER: ${DB_USER:?defina DB_USER no .env da raiz (copie o .env.example)}
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env da raiz (copie o .env.example)}
+      DB_NAME: ${DB_NAME:?defina DB_NAME no .env da raiz (copie o .env.example)}
       DB_PORT: 3306
     depends_on:
       - database
@@ -37,9 +38,9 @@ services:
     profiles: ["pipeline"]
     environment:
       DB_HOST: database
-      DB_USER: dev_user
-      DB_PASSWORD: devpassword
-      DB_NAME: wagegap_db
+      DB_USER: ${DB_USER:?defina DB_USER no .env da raiz (copie o .env.example)}
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env da raiz (copie o .env.example)}
+      DB_NAME: ${DB_NAME:?defina DB_NAME no .env da raiz (copie o .env.example)}
       DB_PORT: 3306
     depends_on:
       - database
@@ -52,11 +53,20 @@ services:
     container_name: wagegap_mysql
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: rootpassword
-      MYSQL_DATABASE: wagegap_db
-      MYSQL_USER: dev_user
-      MYSQL_PASSWORD: devpassword
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD no .env da raiz (copie o .env.example)}
+      MYSQL_DATABASE: ${DB_NAME:?defina DB_NAME no .env da raiz (copie o .env.example)}
+      MYSQL_USER: ${DB_USER:?defina DB_USER no .env da raiz (copie o .env.example)}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env da raiz (copie o .env.example)}
+    # Só nesta máquina (127.0.0.1): o Workbench conecta em localhost:3307,
+    # mas o banco não fica aberto para outros computadores da rede.
     ports:
-      - "3307:3306"
+      - "127.0.0.1:3307:3306"
     volumes:
+      # Dados do banco: sobrevivem a "docker compose down" e à recriação do container.
+      # Só "docker compose down -v" apaga este volume.
+      - mysql_data:/var/lib/mysql
+      # Roda só quando o volume está vazio (primeira subida ou depois de "down -v")
       - ./Back-end/database/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+volumes:
+  mysql_data:

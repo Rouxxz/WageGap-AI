@@ -85,16 +85,38 @@ Pré-requisito: [Docker Desktop](https://www.docker.com/products/docker-desktop/
 ```bash
 git clone https://github.com/Rouxxz/WageGap-AI.git
 cd WageGap-AI
+cp .env.example .env
 docker compose up -d --build
 ```
+
+O `.env` da raiz guarda o usuário e as senhas do banco e é lido pelo
+`docker-compose.yml`. Ele está no `.gitignore`; o `.env.example` traz valores de
+desenvolvimento. Sem o `.env`, o `docker compose up` para com um aviso.
 
 | Serviço | Endereço |
 |---|---|
 | Dashboard | http://localhost:8080 |
 | API (documentação automática) | http://localhost:8000/docs |
-| MySQL | `localhost:3307` (usuário `dev_user`, senha `devpassword`) |
+| MySQL | `localhost:3307`, só nesta máquina (usuário e senha definidos no `.env`) |
 
 Usuário de teste: `admin@wagegap.ai` / `123456`.
+
+### Dados do banco (volume persistente)
+
+Os dados do MySQL ficam no volume `mysql_data`. Eles continuam lá depois de
+`docker compose down`, de reiniciar o computador ou de recriar o container. Ou seja,
+o pipeline não precisa rodar de novo.
+
+O `Back-end/database/init.sql` (tabelas e dados de exemplo) **só roda quando o volume
+está vazio**, na primeira subida. Mudanças no `init.sql` não chegam a um banco que já
+existe. Para apagar tudo e voltar aos dados de exemplo:
+
+```bash
+docker compose down -v      # -v apaga o volume mysql_data
+docker compose up -d
+```
+
+Depois disso, rode o pipeline de novo para carregar os dados reais.
 
 ### Cadastro de empresas
 
@@ -117,7 +139,8 @@ preencha as variáveis `SMTP_*`. Com Gmail, use uma
 Depois rode `docker compose up -d backend`.
 
 O `Back-end/.env` está no `.gitignore`. Nunca coloque senhas no
-`docker-compose.yml` nem em outro arquivo versionado.
+`docker-compose.yml` nem em outro arquivo versionado: as do banco ficam no `.env`
+da raiz, e as do e-mail, no `Back-end/.env`.
 
 ### Rodando o pipeline de dados
 

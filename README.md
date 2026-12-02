@@ -92,6 +92,8 @@ docker compose up -d --build
 O `.env` da raiz guarda o usuário e as senhas do banco e é lido pelo
 `docker-compose.yml`. Ele está no `.gitignore`; o `.env.example` traz valores de
 desenvolvimento. Sem o `.env`, o `docker compose up` para com um aviso.
+Ali também fica `ALLOWED_ORIGINS`: os endereços do front-end que podem chamar a API
+pelo navegador (CORS), separados por vírgula. O padrão é `http://localhost:8080`.
 
 | Serviço | Endereço |
 |---|---|

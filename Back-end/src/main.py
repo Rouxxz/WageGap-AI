@@ -1,4 +1,5 @@
-import traceback
+import logging
+import os
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,21 +12,34 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Erro inesperado em qualquer rota vira 500 com a mensagem em "detail"
-# (antes cada rota repetia esse try/except). Fica registrado ANTES do CORS
-# para a resposta de erro também receber os cabeçalhos de CORS.
+# Logger do próprio uvicorn: já sai formatado em "docker compose logs backend"
+logger = logging.getLogger("uvicorn.error")
+
+MSG_ERRO_INTERNO = "Erro interno no servidor. Tente novamente em instantes."
+
+# Erro inesperado em qualquer rota vira 500. O erro completo (com traceback)
+# vai para o log; o usuário recebe só uma mensagem genérica, sem detalhes
+# internos (nome de tabela, usuário do banco, IP...). Fica registrado ANTES
+# do CORS para a resposta de erro também receber os cabeçalhos de CORS.
 @app.middleware("http")
 async def erro_interno(request: Request, call_next):
     try:
         return await call_next(request)
-    except Exception as e:
-        traceback.print_exc()
-        return JSONResponse(status_code=500, content={"detail": str(e)})
+    except Exception:
+        logger.exception("Erro não tratado em %s %s", request.method, request.url.path)
+        return JSONResponse(status_code=500, content={"detail": MSG_ERRO_INTERNO})
 
-# Configuração do CORS para permitir chamadas do Front-end
+# CORS: só os endereços do front-end podem chamar a API pelo navegador.
+# ALLOWED_ORIGINS aceita vários endereços separados por vírgula.
+ALLOWED_ORIGINS = [
+    origem.strip().rstrip("/")
+    for origem in os.getenv("ALLOWED_ORIGINS", "http://localhost:8080").split(",")
+    if origem.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -130,7 +130,9 @@ Resumo do que protege o sistema, de ponta a ponta:
 - **CORS e erros:** só os endereços de `ALLOWED_ORIGINS` chamam a API pelo navegador.
   Erros inesperados viram um 500 com mensagem genérica; o detalhe vai só para o log.
 - **Credenciais:** ficam no `.env` (fora do git). A porta do MySQL só é aberta nesta
-  máquina (`127.0.0.1`), e os dados ficam no volume `mysql_data`.
+  máquina (`127.0.0.1`), e os dados ficam no volume `mysql_data`. O
+  `Back-end/.dockerignore` impede que o `Back-end/.env` seja copiado para dentro da
+  imagem do backend.
 
 ### Dados do banco (volume persistente)
 
@@ -171,7 +173,10 @@ Depois rode `docker compose up -d backend`.
 
 O `Back-end/.env` está no `.gitignore`. Nunca coloque senhas no
 `docker-compose.yml` nem em outro arquivo versionado: as do banco ficam no `.env`
-da raiz, e as do e-mail, no `Back-end/.env`.
+da raiz, e as do e-mail, no `Back-end/.env`. Esse arquivo chega ao container só pelo
+`env_file` do `docker-compose.yml`: o `Back-end/.dockerignore` o deixa fora da imagem
+(junto com os caches do Python), então ele não vai junto se a imagem for copiada ou
+publicada.
 
 ### Rodando o pipeline de dados
 
@@ -182,6 +187,10 @@ docker compose run --rm pipeline python -m src.run --ano 2024 --regiao NORTE
 Na primeira execução, o script baixa cerca de 200 MB da RAIS e leva alguns minutos.
 Regiões disponíveis: `NORTE`, `NORDESTE`, `CENTRO_OESTE`, `SUL`, `SP` e `MG_ES_RJ`.
 Os arquivos de SP e do Sudeste passam de 700 MB e precisam de mais memória no Docker.
+
+Os dados da RAIS (`data/raw`, `data/interim` e `data/processed`) não entram na imagem
+do pipeline (`Pipeline/.dockerignore`): o container os acessa pela pasta do projeto,
+montada como volume. Por isso a imagem tem cerca de 1,25 GB, e não 3,5 GB.
 
 Opções úteis:
 

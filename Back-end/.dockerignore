@@ -1,0 +1,8 @@
+# Arquivos que NÃO entram na imagem do backend (COPY . . no Dockerfile).
+# O .env tem as credenciais do SMTP: elas chegam ao container pelo env_file
+# do docker-compose.yml, nunca pela imagem.
+# "**/" vale em qualquer pasta; sem ele, o padrão só pega a raiz do Back-end.
+.env
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/

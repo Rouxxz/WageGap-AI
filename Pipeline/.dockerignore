@@ -1,0 +1,11 @@
+# Arquivos que NÃO entram na imagem do pipeline (COPY . . no Dockerfile).
+# Os dados da RAIS (baixados, intermediários e processados) passam de 1 GB e
+# não precisam estar na imagem: o docker-compose.yml monta ./Pipeline em /app
+# como volume, então o pipeline lê e grava direto na pasta do projeto.
+# data/output/ continua entrando: é pequeno e versionado no git.
+data/raw/
+data/interim/
+data/processed/
+# "**/" vale em qualquer pasta; sem ele, o padrão só pega a raiz do Pipeline.
+**/__pycache__/
+**/*.pyc

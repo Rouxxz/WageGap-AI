@@ -163,12 +163,32 @@ Opções úteis:
 - `--sem-banco`: só gera os arquivos em `Pipeline/data/output/`
 - `--incluir-adm-publica`: coloca a administração pública no índice de prioridade
 
+### Testes automatizados (back-end)
+
+Os testes usam pytest e o `TestClient` do FastAPI e cobrem validação de CNPJ, cadastro,
+login, 2FA, recuperação de senha, rotas protegidas por token e o erro 500 sem detalhes
+internos. Rodam dentro do container do backend, com os containers de pé:
+
+```bash
+docker compose up -d --build        # --build instala o pytest (está no requirements.txt)
+docker compose exec backend pytest -v
+```
+
+Opções úteis: `pytest -q` (saída curta), `pytest tests/test_cnpj.py` (um arquivo) e
+`pytest -k 2fa` (só os testes cujo nome tem "2fa").
+
+Os testes usam o próprio banco de desenvolvimento, mas dentro de uma transação que é
+descartada (rollback) no fim de cada teste: nenhum usuário ou empresa de teste fica no
+banco. O que não volta é o contador de ids (AUTO_INCREMENT), então o próximo cadastro
+real pode pular alguns números. Nenhum teste envia e-mail de verdade.
+
 ## Estrutura do repositório
 
 ```
 WageGap-AI/
 ├── Back-end/
 │   ├── database/init.sql     # tabelas e dados de exemplo
+│   ├── tests/                # testes automatizados (pytest)
 │   └── src/                  # API FastAPI
 │       ├── main.py           # cria o app, CORS e tratamento de erros
 │       ├── config.py         # conexão com o banco

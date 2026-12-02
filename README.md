@@ -75,7 +75,9 @@ Os filtros de UF, setor e ano no topo valem para os KPIs e para o ranking.
 - **Front-end:** HTML, CSS e JavaScript, servidos pelo Nginx
 - **Back-end:** Python com FastAPI
 - **Banco:** MySQL 8
+- **Autenticação:** token JWT (PyJWT) e senhas com hash bcrypt
 - **Dados e IA:** pandas, scikit-learn (K-Means), statsmodels (regressão), LightGBM e SHAP
+- **Testes:** pytest e TestClient do FastAPI
 - **Infraestrutura:** Docker Compose
 
 ## Como rodar
@@ -105,6 +107,30 @@ validade do token.
 | MySQL | `localhost:3307`, só nesta máquina (usuário e senha definidos no `.env`) |
 
 Usuário de teste: `admin@wagegap.ai` / `123456`.
+
+### Segurança e controle de acesso
+
+Resumo do que protege o sistema, de ponta a ponta:
+
+- **Login e token:** o login (ou o código do 2FA) devolve um token JWT assinado com o
+  `JWT_SECRET`, com validade de `JWT_EXP_MINUTES` (padrão 60). O usuário vem sempre do
+  token, nunca de um id na URL (`/api/users/me/...`).
+- **API:** todas as rotas do dashboard e da conta exigem o token. Sem ele, ou com token
+  inválido, adulterado ou vencido, a resposta é 401 com o cabeçalho
+  `WWW-Authenticate: Bearer`. Trocar a senha e excluir a conta pedem também a senha atual.
+- **Dashboard:** ao abrir `dashboard.html`, o front confere se existem usuário e token
+  salvos (`sessao.js` e `protecao.js`, carregados no `<head>`). Sem eles, vai para o
+  login antes de desenhar a tela ou chamar a API.
+- **Sessão vencida:** todas as chamadas do dashboard passam pelo `apiFetch`
+  (`dashboard/comum.js`). Se a API responder 401 por causa do token, ele apaga a sessão
+  do navegador e volta ao login com o aviso "Sua sessão expirou". O 401 de "senha
+  incorreta" não tem o `WWW-Authenticate`, então não derruba a sessão.
+- **Sair da conta:** apaga usuário e token do navegador e não deixa voltar ao dashboard
+  pelo botão "voltar".
+- **CORS e erros:** só os endereços de `ALLOWED_ORIGINS` chamam a API pelo navegador.
+  Erros inesperados viram um 500 com mensagem genérica; o detalhe vai só para o log.
+- **Credenciais:** ficam no `.env` (fora do git). A porta do MySQL só é aberta nesta
+  máquina (`127.0.0.1`), e os dados ficam no volume `mysql_data`.
 
 ### Dados do banco (volume persistente)
 
@@ -182,6 +208,9 @@ descartada (rollback) no fim de cada teste: nenhum usuário ou empresa de teste 
 banco. O que não volta é o contador de ids (AUTO_INCREMENT), então o próximo cadastro
 real pode pular alguns números. Nenhum teste envia e-mail de verdade.
 
+Os casos de teste do projeto (esperado, obtido e status de cada um, inclusive os que
+dependem do navegador) estão em [docs/casos-de-teste.md](docs/casos-de-teste.md).
+
 ## Estrutura do repositório
 
 ```
@@ -193,17 +222,22 @@ WageGap-AI/
 │       ├── main.py           # cria o app, CORS e tratamento de erros
 │       ├── config.py         # conexão com o banco
 │       ├── schemas.py        # formato dos dados recebidos (Pydantic)
-│       ├── security.py       # hash de senha, 2FA, e-mail e recuperação de senha
+│       ├── security.py       # hash de senha, token JWT, 2FA, e-mail e recuperação de senha
 │       ├── cnpj.py           # validação do CNPJ
 │       ├── exportacao.py     # CSV de "exportar meus dados"
 │       ├── repositories/     # só SQL (usuarios, empresas, preferencias, dashboard)
-│       └── routes/           # só HTTP (auth, conta, dashboard)
+│       └── routes/           # só HTTP (auth, conta, dashboard) e deps.py (exige o token)
 ├── Front-end/
 │   ├── pages/                # login, cadastro, dashboard, termos
-│   └── assets/               # CSS e JavaScript
+│   └── assets/
+│       ├── css/
+│       └── js/               # sessao.js (usuário e token), login.js e dashboard/
+│                             # (protecao.js barra quem não está logado)
 ├── Pipeline/
 │   ├── src/                  # extrair, limpar, clusters, explicar, diagnostico, carregar
 │   └── data/output/          # resultados por ano e região
+├── docs/
+│   └── casos-de-teste.md     # casos de teste: esperado, obtido e status
 └── docker-compose.yml
 ```
 
@@ -253,6 +287,11 @@ Os microdados da RAIS são públicos e não identificam os trabalhadores.
 - Por enquanto, só a região Norte foi processada.
 - O token de sessão não pode ser revogado antes de vencer: sair da conta apaga o
   token do navegador, mas uma cópia dele continua válida até expirar.
+- O token fica no `localStorage` do navegador, o que o deixa exposto se algum dia
+  houver uma falha de XSS no front-end. Cookies `HttpOnly` seriam mais seguros, mas
+  exigem mudanças na API e no CORS.
+- O código do 2FA vale 5 minutos, fica só na memória da API (some se ela reiniciar) e
+  ainda não há limite de tentativas de digitação.
 - O CNPJ é conferido só pelos dígitos verificadores, sem consulta à Receita, e cada
   empresa tem um único usuário (ainda não há convites para colegas).
 

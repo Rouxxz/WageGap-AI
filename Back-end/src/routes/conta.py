@@ -1,58 +1,52 @@
 # ROTAS DA CONTA (preferências, senha, exportação, exclusão)
-from fastapi import APIRouter, HTTPException, Response
+# Todas em /users/me: o usuário vem do token (deps.usuario_atual), nunca da URL.
+# Assim não existe forma de pedir os dados de outra pessoa trocando um número.
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from src.config import conexao
 from src.exportacao import gerar_csv_export
 from src.repositories import dashboard, empresas, preferencias, usuarios
+from src.routes.deps import usuario_atual
 from src.schemas import DeleteAccountSchema, PasswordChangeSchema, PreferencesSchema
-from src.security import hash_senha, verificar_senha
+from src.security import SENHA_MINIMA, hash_senha, verificar_senha
 
-router = APIRouter(prefix="/users", tags=["Conta"])
-
-
-def _usuario_ou_404(cursor, user_id):
-    user = usuarios.buscar_por_id(cursor, user_id)
-    if not user:
-        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
-    return user
+router = APIRouter(prefix="/users/me", tags=["Conta"])
 
 
-@router.get("/{user_id}/preferences")
-def get_preferences(user_id: int):
+@router.get("/preferences")
+def get_preferences(user: dict = Depends(usuario_atual)):
     with conexao() as cursor:
-        _usuario_ou_404(cursor, user_id)
-        return preferencias.buscar(cursor, user_id)
+        return preferencias.buscar(cursor, user["id"])
 
 
-@router.put("/{user_id}/preferences")
-def update_preferences(user_id: int, data: PreferencesSchema):
+@router.put("/preferences")
+def update_preferences(data: PreferencesSchema, user: dict = Depends(usuario_atual)):
     with conexao() as cursor:
-        _usuario_ou_404(cursor, user_id)
-        prefs = preferencias.buscar(cursor, user_id)
+        prefs = preferencias.buscar(cursor, user["id"])
         prefs.update({k: v for k, v in data.dict().items() if v is not None})
-        preferencias.salvar(cursor, user_id, prefs)
+        preferencias.salvar(cursor, user["id"], prefs)
     return prefs
 
 
-@router.put("/{user_id}/password")
-def change_password(user_id: int, data: PasswordChangeSchema):
-    if len(data.nova_senha) < 6:
-        raise HTTPException(status_code=400, detail="A nova senha deve ter ao menos 6 caracteres.")
+@router.put("/password")
+def change_password(data: PasswordChangeSchema, user: dict = Depends(usuario_atual)):
+    if len(data.nova_senha) < SENHA_MINIMA:
+        raise HTTPException(status_code=400, detail=f"A nova senha deve ter ao menos {SENHA_MINIMA} caracteres.")
+
+    # mesmo com token válido, trocar a senha exige a senha atual
+    if not verificar_senha(data.senha_atual, user["senha"]):
+        raise HTTPException(status_code=401, detail="Senha atual incorreta.")
 
     with conexao() as cursor:
-        user = _usuario_ou_404(cursor, user_id)
-        if not verificar_senha(data.senha_atual, user["senha"]):
-            raise HTTPException(status_code=401, detail="Senha atual incorreta.")
-        usuarios.atualizar_senha(cursor, user_id, hash_senha(data.nova_senha))
+        usuarios.atualizar_senha(cursor, user["id"], hash_senha(data.nova_senha))
 
     return {"message": "Senha alterada com sucesso!"}
 
 
-@router.get("/{user_id}/export")
-def export_user_data(user_id: int):
+@router.get("/export")
+def export_user_data(user: dict = Depends(usuario_atual)):
     with conexao() as cursor:
-        user = _usuario_ou_404(cursor, user_id)
-        prefs = preferencias.buscar(cursor, user_id)
+        prefs = preferencias.buscar(cursor, user["id"])
         ranking = dashboard.listar_ranking_export(cursor)
         clusters = dashboard.listar_clusters(cursor)
 
@@ -63,13 +57,14 @@ def export_user_data(user_id: int):
     )
 
 
-@router.delete("/{user_id}")
-def delete_account(user_id: int, data: DeleteAccountSchema):
+@router.delete("")
+def delete_account(data: DeleteAccountSchema, user: dict = Depends(usuario_atual)):
+    # mesmo com token válido, excluir a conta exige a senha
+    if not verificar_senha(data.senha, user["senha"]):
+        raise HTTPException(status_code=401, detail="Senha incorreta.")
+
     with conexao() as cursor:
-        user = _usuario_ou_404(cursor, user_id)
-        if not verificar_senha(data.senha, user["senha"]):
-            raise HTTPException(status_code=401, detail="Senha incorreta.")
-        usuarios.excluir(cursor, user_id)
+        usuarios.excluir(cursor, user["id"])
         if user["id_empresa"]:
             empresas.excluir_se_sem_usuarios(cursor, user["id_empresa"])
 

@@ -1,7 +1,7 @@
 /*
   configuracoes.js — tela "Configurações"
   Perfil, preferências (tema, idioma, notificações, 2FA), troca de senha,
-  exportação do CSV e exclusão de conta. Rotas /api/users/{id}/...
+  exportação do CSV e exclusão de conta. Rotas /api/users/me/... (o usuário vem do token)
 */
 
 // Função para injetar os dados do utilizador
@@ -75,7 +75,7 @@ async function salvarPreferencias(campos){
   }
 
   try{
-    const resp = await fetch(`${API_URL}/users/${usuario.id}/preferences`, {
+    const resp = await apiFetch(`${API_URL}/users/me/preferences`, {
       method: 'PUT',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(campos)
@@ -97,7 +97,7 @@ async function loadPreferences(){
   if(!usuario || !usuario.id) return;
 
   try{
-    const resp = await fetch(`${API_URL}/users/${usuario.id}/preferences`);
+    const resp = await apiFetch(`${API_URL}/users/me/preferences`);
     if(!resp.ok) throw new Error('Erro ao buscar preferências');
 
     const prefs = await resp.json();
@@ -252,7 +252,7 @@ formSenha.addEventListener('submit', async (e) => {
   botao.disabled = true;
 
   try{
-    await enviarJSON(`${API_URL}/users/${usuario.id}/password`, 'PUT', {
+    await enviarJSON(`${API_URL}/users/me/password`, 'PUT', {
       senha_atual: atual,
       nova_senha: nova
     });
@@ -281,7 +281,7 @@ document.getElementById('btn-export').addEventListener('click', async (e) => {
   botao.disabled = true;
 
   try{
-    const resp = await fetch(`${API_URL}/users/${usuario.id}/export`);
+    const resp = await apiFetch(`${API_URL}/users/me/export`);
     if(!resp.ok) throw new Error('Erro ao exportar');
 
     const blob = await resp.blob();
@@ -339,9 +339,9 @@ formExcluir.addEventListener('submit', async (e) => {
   botao.disabled = true;
 
   try{
-    await enviarJSON(`${API_URL}/users/${usuario.id}`, 'DELETE', { senha });
+    await enviarJSON(`${API_URL}/users/me`, 'DELETE', { senha });
 
-    localStorage.removeItem('user');
+    limparSessao();   // sessao.js: apaga usuário e token
     window.location.href = '../pages/login.html';
   } catch(error){
     erroExcluir.textContent = error.message;

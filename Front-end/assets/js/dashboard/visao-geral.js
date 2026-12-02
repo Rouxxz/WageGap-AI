@@ -18,7 +18,7 @@ function preencherKPI(id, valor, unidade = '') {
 // Busca os KPIs no FastAPI
 async function loadKPIs() {
     try {
-        const response = await fetch(`${API_URL}/kpis${queryRecorte()}`);
+        const response = await apiFetch(`${API_URL}/kpis${queryRecorte()}`);
         if (!response.ok) throw new Error('Erro ao buscar KPIs');
 
         const kpis = await response.json();

@@ -78,7 +78,7 @@ const logoutBtn = document.getElementById('logout-btn');
 if(logoutBtn){
   logoutBtn.addEventListener('click', () => {
     // Apaga a sessão (token/dados) do navegador garantindo a segurança
-    localStorage.removeItem('user');
+    limparSessao();   // sessao.js: apaga usuário e token
     window.location.href = '../pages/login.html';
   });
 }

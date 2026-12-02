@@ -24,7 +24,7 @@ const filtroAno = document.getElementById('f-ano');
 // as opções vêm do banco
 async function loadFiltros() {
     try {
-        const response = await fetch(`${API_URL}/filtros`);
+        const response = await apiFetch(`${API_URL}/filtros`);
         if (!response.ok) throw new Error('Erro ao buscar filtros');
 
         const filtros = await response.json();

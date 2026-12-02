@@ -27,7 +27,7 @@ async function loadRanking() {
     if (!tbody) return;
 
     try {
-        const response = await fetch(`${API_URL}/ranking${queryRecorte()}`);
+        const response = await apiFetch(`${API_URL}/ranking${queryRecorte()}`);
         if (!response.ok) throw new Error('Erro ao buscar Ranking');
 
         const ranking = await response.json();

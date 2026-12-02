@@ -1,5 +1,6 @@
-/*  PROTEÇÃO DE ROTA: Redireciona se já estiver logado */
-if (localStorage.getItem('user')) {
+/*  PROTEÇÃO DE ROTA: Redireciona se já estiver logado (usuário + token, ver sessao.js).
+    Sessão antiga, só com "user" e sem token, fica aqui para entrar de novo. */
+if (temSessao()) {
     window.location.href = 'dashboard.html';
 }
 
@@ -392,8 +393,8 @@ async function fakeLoginRequest(email, senha){
       return { ok: true, requires2fa: true };
     }
 
-    // Salva o usuário na sessão do navegador
-    localStorage.setItem('user', JSON.stringify(data.user));
+    // Salva o usuário e o token de sessão no navegador (sessao.js)
+    salvarSessao(data.user, data.token);
     return { ok: true };
     
   } catch (error) {
@@ -474,11 +475,7 @@ loginForm.addEventListener('submit', (evento) => {
         return;
       }
 
-      /*
-        Login OK: em uma versão real aqui salvaríamos o token
-        recebido do backend (ex: localStorage ou cookie) antes
-        de redirecionar.
-      */
+      /* Login OK: usuário e token já foram salvos em fakeLoginRequest */
       window.location.href = 'dashboard.html';
 
     })
@@ -694,7 +691,7 @@ codeForm.addEventListener('submit', async (evento) => {
       throw new Error(data.detail || 'Código inválido.');
     }
 
-    localStorage.setItem('user', JSON.stringify(data.user));
+    salvarSessao(data.user, data.token);   // sessao.js
     window.location.href = 'dashboard.html';
 
   } catch (error) {

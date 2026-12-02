@@ -29,3 +29,31 @@ function limparSessao(){
   localStorage.removeItem(SESSAO_USER_KEY);
   localStorage.removeItem(SESSAO_TOKEN_KEY);
 }
+
+// ---- Proteção das páginas logadas (dashboard) ----
+
+// Parâmetro na URL do login que faz aparecer o aviso "sua sessão expirou"
+const SESSAO_EXPIRADA_PARAM = 'sessao=expirada';
+
+let sessaoEncerrando = false;
+
+// Apaga a sessão e volta para o login. Com expirada = true, o login mostra o aviso.
+// replace(): o dashboard sai do histórico, então "voltar" não reabre a tela protegida.
+function encerrarSessao(expirada){
+  limparSessao();
+  if(sessaoEncerrando) return;   // várias chamadas com 401 ao mesmo tempo: redireciona uma vez
+  sessaoEncerrando = true;
+  window.location.replace('login.html' + (expirada ? '?' + SESSAO_EXPIRADA_PARAM : ''));
+}
+
+// Chamada no <head> do dashboard, antes de qualquer outro script.
+// Sem usuário E token salvos, a página nem aparece: vai direto para o login.
+// Se sobrou só metade da sessão (ex.: token apagado), avisa que a sessão expirou.
+function exigirSessao(){
+  if(temSessao()) return true;
+
+  const restoDeSessao = Boolean(getToken() || localStorage.getItem(SESSAO_USER_KEY));
+  document.documentElement.style.visibility = 'hidden';   // não mostra o dashboard enquanto sai
+  encerrarSessao(restoDeSessao);
+  return false;
+}

@@ -26,6 +26,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env da raiz (copie o .env.example)}
       DB_NAME: ${DB_NAME:?defina DB_NAME no .env da raiz (copie o .env.example)}
       DB_PORT: 3306
+      # Endereços do front-end que podem chamar a API (CORS), separados por vírgula
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8080}
     depends_on:
       - database
     volumes:

@@ -9,8 +9,8 @@ from src.repositories import empresas, preferencias, recuperacao, usuarios
 from src.schemas import (ForgotPasswordSchema, LoginSchema, ResetPasswordSchema, SignupSchema,
                          Verify2FASchema)
 from src.security import (RECUPERACAO_VALIDADE_MIN, SENHA_MINIMA, enviar_link_recuperacao,
-                          gerar_codigo_2fa, gerar_token_recuperacao, hash_senha, hash_token,
-                          precisa_atualizar_hash, validar_codigo_2fa, verificar_senha)
+                          gerar_codigo_2fa, gerar_token_recuperacao, gerar_token_sessao, hash_senha,
+                          hash_token, precisa_atualizar_hash, validar_codigo_2fa, verificar_senha)
 
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
 
@@ -31,7 +31,7 @@ def login(data: LoginSchema):
 
     del user["senha"]  # o hash não vai para o navegador
 
-    # com 2FA, o login termina em /auth/verify-2fa
+    # com 2FA, o login termina em /auth/verify-2fa (e só lá recebe o token)
     if prefs["dois_fatores"]:
         gerar_codigo_2fa(user["email"])
         return {
@@ -41,7 +41,8 @@ def login(data: LoginSchema):
 
     return {
         "message": "Login efetuado com sucesso!",
-        "user": user
+        "user": user,
+        "token": gerar_token_sessao(user["id"])
     }
 
 
@@ -89,7 +90,11 @@ def verify_2fa(data: Verify2FASchema):
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
 
     del user["senha"]
-    return {"message": "Login efetuado com sucesso!", "user": user}
+    return {
+        "message": "Login efetuado com sucesso!",
+        "user": user,
+        "token": gerar_token_sessao(user["id"])
+    }
 
 
 # RECUPERAÇÃO DE SENHA

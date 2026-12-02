@@ -28,6 +28,9 @@ services:
       DB_PORT: 3306
       # Endereços do front-end que podem chamar a API (CORS), separados por vírgula
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8080}
+      # Token de sessão (JWT): segredo da assinatura e validade em minutos
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env da raiz (copie o .env.example)}
+      JWT_EXP_MINUTES: ${JWT_EXP_MINUTES:-60}
     depends_on:
       - database
     volumes:

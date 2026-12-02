@@ -1,12 +1,14 @@
 # ROTAS DO DASHBOARD
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from src.config import conexao
 from src.repositories import dashboard
+from src.routes.deps import usuario_atual
 
-router = APIRouter(tags=["Dashboard"])
+# todas as rotas daqui exigem login (token válido); sem token, 401
+router = APIRouter(tags=["Dashboard"], dependencies=[Depends(usuario_atual)])
 
 MSG_SEM_PIPELINE = "Rode o pipeline para gerar a explicabilidade."
 

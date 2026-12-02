@@ -179,7 +179,7 @@ async function loadClusters() {
     if (!callout) return;
 
     try {
-        const response = await fetch(`${API_URL}/clusters`);
+        const response = await apiFetch(`${API_URL}/clusters`);
         if (!response.ok) throw new Error('Erro ao buscar clusters');
 
         // já vem ordenado pela disparidade de gênero

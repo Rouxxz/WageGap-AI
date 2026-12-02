@@ -94,6 +94,9 @@ O `.env` da raiz guarda o usuário e as senhas do banco e é lido pelo
 desenvolvimento. Sem o `.env`, o `docker compose up` para com um aviso.
 Ali também fica `ALLOWED_ORIGINS`: os endereços do front-end que podem chamar a API
 pelo navegador (CORS), separados por vírgula. O padrão é `http://localhost:8080`.
+E também `JWT_SECRET`, o segredo que assina os tokens de login (obrigatório; troque
+o valor de exemplo fora do ambiente de desenvolvimento), e `JWT_EXP_MINUTES`, a
+validade do token.
 
 | Serviço | Endereço |
 |---|---|
@@ -186,15 +189,25 @@ WageGap-AI/
 
 ## Principais rotas da API
 
+O login (ou o `verify-2fa`, com 2FA ligado) devolve um `token`. As rotas marcadas com 🔒
+exigem o cabeçalho `Authorization: Bearer <token>` e respondem 401 sem ele ou com
+token inválido ou vencido (validade em `JWT_EXP_MINUTES`, padrão 60). As rotas de
+conta usam `/users/me`: o usuário vem do token, nunca de um id na URL. No `/docs`,
+use o botão **Authorize** para colar o token.
+
 | Rota | Descrição |
 |---|---|
-| `GET /api/kpis` | Indicadores do recorte (aceita `uf`, `setor`, `ano`) |
-| `GET /api/ranking` | Nichos ordenados pelo índice de prioridade (aceita `uf`, `setor`, `ano`) |
-| `GET /api/filtros` | UFs, setores e anos disponíveis no banco |
-| `GET /api/clusters` | Perfis com disparidade bruta e ajustada |
-| `GET /api/shap` | Peso dos fatores e disparidade bruta x ajustada (`?cluster=id` para um perfil) |
+| `GET /api/kpis` 🔒 | Indicadores do recorte (aceita `uf`, `setor`, `ano`) |
+| `GET /api/ranking` 🔒 | Nichos ordenados pelo índice de prioridade (aceita `uf`, `setor`, `ano`) |
+| `GET /api/filtros` 🔒 | UFs, setores e anos disponíveis no banco |
+| `GET /api/clusters` 🔒 | Perfis com disparidade bruta e ajustada |
+| `GET /api/shap` 🔒 | Peso dos fatores e disparidade bruta x ajustada (`?cluster=id` para um perfil) |
+| `GET`/`PUT /api/users/me/preferences` 🔒 | Preferências do usuário logado |
+| `PUT /api/users/me/password` 🔒 | Troca a senha (pede a senha atual) |
+| `GET /api/users/me/export` 🔒 | CSV com os dados do usuário logado |
+| `DELETE /api/users/me` 🔒 | Exclui a conta (pede a senha) |
 | `POST /api/auth/signup` | Cadastro com nome, e-mail, senha, razão social e CNPJ (409 se o CNPJ já tiver conta) |
-| `POST /api/auth/login` | Login (com 2FA, devolve `requires_2fa` e pede `/api/auth/verify-2fa`) |
+| `POST /api/auth/login` | Login: devolve `user` e `token` (com 2FA, devolve `requires_2fa` e o token sai em `/api/auth/verify-2fa`) |
 | `POST /api/auth/forgot-password` | Envia o link de recuperação de senha (resposta igual exista o e-mail ou não) |
 | `POST /api/auth/reset-password` | Troca a senha com o token do link (vale 30 minutos e uma única vez) |
 
@@ -218,8 +231,8 @@ Os microdados da RAIS são públicos e não identificam os trabalhadores.
   são uma escolha de política pública e podem ser ajustados em
   `Pipeline/src/diagnostico.py`.
 - Por enquanto, só a região Norte foi processada.
-- As senhas são guardadas como hash bcrypt, mas a API ainda não usa token de sessão:
-  as rotas de conta confiam no id da URL.
+- O token de sessão não pode ser revogado antes de vencer: sair da conta apaga o
+  token do navegador, mas uma cópia dele continua válida até expirar.
 - O CNPJ é conferido só pelos dígitos verificadores, sem consulta à Receita, e cada
   empresa tem um único usuário (ainda não há convites para colegas).
 

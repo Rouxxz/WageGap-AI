@@ -1,4 +1,5 @@
-# Senhas, autenticação em duas etapas e recuperação de senha. Nada aqui acessa o banco.
+# Senhas, token de sessão, autenticação em duas etapas e recuperação de senha.
+# Nada aqui acessa o banco.
 import hashlib
 import os
 import secrets
@@ -7,6 +8,7 @@ import time
 from email.message import EmailMessage
 
 import bcrypt
+import jwt
 
 # SENHAS
 # O banco guarda só o hash bcrypt (ex: "$2b$12$..."), nunca a senha digitada.
@@ -32,6 +34,41 @@ def verificar_senha(senha, armazenada):
         return bcrypt.checkpw(senha.encode("utf-8")[:72], armazenada.encode("utf-8"))
     # conta antiga, senha ainda em texto puro
     return secrets.compare_digest(senha.encode("utf-8"), armazenada.encode("utf-8"))
+
+# TOKEN DE SESSÃO (JWT)
+# Depois do login (ou do código 2FA), a API devolve um token assinado com
+# JWT_SECRET. O navegador o envia em cada chamada (Authorization: Bearer ...)
+# e a API sabe quem é o usuário sem confiar em nenhum id vindo da URL.
+# Quem não conhece o segredo não consegue criar nem alterar um token: a
+# assinatura deixa de bater. O token vale JWT_EXP_MINUTES minutos.
+
+JWT_ALGORITMO = "HS256"
+
+JWT_SECRET = os.getenv("JWT_SECRET", "")
+if not JWT_SECRET:
+    # sem segredo, qualquer um poderia assinar tokens: melhor a API não subir
+    raise RuntimeError("Defina JWT_SECRET no .env da raiz (modelo: .env.example).")
+
+JWT_EXP_MINUTES = int(os.getenv("JWT_EXP_MINUTES", "60"))
+
+def gerar_token_sessao(user_id):
+    agora = int(time.time())
+    payload = {
+        "sub": str(user_id),   # "sub" (assunto) = id do usuário; o padrão JWT pede texto
+        "iat": agora,          # emitido em
+        "exp": agora + JWT_EXP_MINUTES * 60,  # expira em
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITMO)
+
+def ler_token_sessao(token):
+    # Devolve o id do usuário, ou None se o token for inválido, adulterado ou vencido.
+    try:
+        # algorithms fixo: impede trocar o algoritmo do token (ex.: "none")
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITMO],
+                             options={"require": ["sub", "exp"]})
+        return int(payload["sub"])
+    except (jwt.InvalidTokenError, ValueError):
+        return None
 
 # E-MAIL
 

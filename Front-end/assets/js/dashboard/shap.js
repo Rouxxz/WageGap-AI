@@ -25,7 +25,7 @@ function descreverDiferenca(valor) {
 async function loadPerfisShap() {
     if (!filtroCluster) return;
     try {
-        const response = await fetch(`${API_URL}/clusters`);
+        const response = await apiFetch(`${API_URL}/clusters`);
         if (!response.ok) throw new Error('Erro ao buscar clusters');
 
         const perfis = await response.json();
@@ -131,7 +131,7 @@ async function loadShap() {
     const query = filtroCluster && filtroCluster.value ? `?cluster=${filtroCluster.value}` : '';
 
     try {
-        const response = await fetch(`${API_URL}/shap${query}`);
+        const response = await apiFetch(`${API_URL}/shap${query}`);
         if (!response.ok) throw new Error('Erro ao buscar SHAP');
 
         const dados = await response.json();

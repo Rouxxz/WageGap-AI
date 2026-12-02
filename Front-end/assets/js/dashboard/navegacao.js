@@ -77,8 +77,8 @@ navItems.forEach(btn => {
 const logoutBtn = document.getElementById('logout-btn');
 if(logoutBtn){
   logoutBtn.addEventListener('click', () => {
-    // Apaga a sessão (token/dados) do navegador garantindo a segurança
-    limparSessao();   // sessao.js: apaga usuário e token
-    window.location.href = '../pages/login.html';
+    // Apaga usuário e token do navegador e volta ao login, sem aviso de expiração.
+    // encerrarSessao usa location.replace: o botão "voltar" não reabre o dashboard.
+    encerrarSessao(false);   // sessao.js
   });
 }

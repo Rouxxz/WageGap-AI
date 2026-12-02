@@ -43,6 +43,9 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # Deixa o front ler o WWW-Authenticate: é ele que separa o 401 de sessão
+    # inválida/vencida (deps.usuario_atual) do 401 de "senha incorreta".
+    expose_headers=["WWW-Authenticate"],
 )
 
 # Inclusão dos roteadores da aplicação

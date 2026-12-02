@@ -52,15 +52,40 @@ function mostrarAviso(mensagem, erro = false){
 
 // ---- Chamadas à API ----
 
+// Promessa que nunca termina: usada quando a página já está indo para o login,
+// para as telas não mostrarem um aviso de erro no meio do redirecionamento.
+function aguardarRedirecionamento(){
+  return new Promise(() => {});
+}
+
 // fetch com o token de sessão no cabeçalho Authorization.
-// Toda chamada do dashboard à API passa por aqui (GET, envio de JSON, CSV).
-function apiFetch(url, opcoes = {}){
+// Toda chamada do dashboard à API passa por aqui (GET, envio de JSON, CSV),
+// então o tratamento de sessão vencida fica só neste lugar:
+//   - sem token salvo: nem chama a API, volta para o login;
+//   - 401 da autenticação (token inválido, adulterado ou vencido): apaga a
+//     sessão e volta para o login com o aviso de sessão expirada.
+async function apiFetch(url, opcoes = {}){
+
+  const token = getToken();   // sessao.js
+  if(!token){
+    encerrarSessao(true);     // sessao.js
+    return aguardarRedirecionamento();
+  }
 
   const headers = new Headers(opcoes.headers || {});
-  const token = getToken();   // sessao.js
-  if(token) headers.set('Authorization', `Bearer ${token}`);
+  headers.set('Authorization', `Bearer ${token}`);
 
-  return fetch(url, { ...opcoes, headers });
+  const resp = await fetch(url, { ...opcoes, headers });
+
+  // Só o 401 do token traz "WWW-Authenticate: Bearer" (Back-end/src/routes/deps.py).
+  // O 401 de "senha incorreta" (trocar senha, excluir conta) não traz: esse
+  // continua indo para a tela, sem deslogar ninguém.
+  if(resp.status === 401 && resp.headers.has('WWW-Authenticate')){
+    encerrarSessao(true);
+    return aguardarRedirecionamento();
+  }
+
+  return resp;
 
 }
 

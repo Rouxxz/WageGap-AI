@@ -11,6 +11,11 @@
 
   <!-- Estilos CSS -->
   <link rel="stylesheet" href="../assets/css/style.css">
+
+  <!-- Proteção da página: sem login (usuário + token), vai para o login antes
+       de desenhar a tela ou chamar a API. Fica no <head> de propósito. -->
+  <script src="../assets/js/sessao.js"></script>
+  <script src="../assets/js/dashboard/protecao.js"></script>
 </head>
 
 <body>
@@ -607,7 +612,7 @@
 
   <!-- Script JavaScript -->
   <script src="../assets/js/config.js"></script>
-  <script src="../assets/js/sessao.js"></script>
+  <!-- sessao.js já foi carregado no <head> -->
   <!-- Scripts do dashboard: a ordem importa (main.js por último) -->
   <script src="../assets/js/dashboard/i18n.js"></script>
   <script src="../assets/js/dashboard/comum.js"></script>

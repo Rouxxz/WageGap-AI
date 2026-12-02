@@ -590,6 +590,22 @@ if(location.hash === '#cadastro'){
   setModo('cadastro', { foco:false });
 }
 
+/*
+  Veio do dashboard com a sessão vencida ou inválida (login.html?sessao=expirada,
+  ver encerrarSessao em sessao.js): mostra o aviso e tira o parâmetro do
+  endereço, para o aviso não voltar ao recarregar a página.
+*/
+if(location.search.includes(SESSAO_EXPIRADA_PARAM)){
+  loginAlertText.textContent = 'Sua sessão expirou. Entre novamente para continuar.';
+  loginAlert.classList.add('is-visible');
+
+  try{
+    history.replaceState(null, '', location.pathname + location.hash);
+  } catch(e){
+    /* alguns navegadores bloqueiam replaceState em arquivos abertos direto do disco */
+  }
+}
+
 /* Se o endereço mudar com a página já aberta (ex: botão voltar), acompanha */
 window.addEventListener('hashchange', () => {
 

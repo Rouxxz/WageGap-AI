@@ -7,5 +7,8 @@ lightgbm==4.5.0
 shap==0.46.0
 py7zr==0.21.1
 pymysql==1.1.0
+# MySQL 8 autentica com caching_sha2_password: sem isso o pymysql falha
+# quando o servidor acabou de subir (cache de senha vazio)
+cryptography==43.0.3
 xlrd==2.0.1
 requests==2.32.3

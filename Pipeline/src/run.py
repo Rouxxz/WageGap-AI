@@ -9,7 +9,7 @@ import json
 import pandas as pd
 
 from src import carregar, clusters, diagnostico, explicar, extrair, limpar, relatorio
-from src.config import OUTPUT_DIR, PROCESSED_DIR, REGIOES
+from src.config import OUTPUT_DIR, PROCESSED_DIR, REGIOES, get_db_connection
 from src.referencias import ORDEM_ESCOLARIDADE_GRUPO
 
 
@@ -117,6 +117,10 @@ def main():
     parser.add_argument("--incluir-adm-publica", action="store_true",
                         help="inclui a administração pública no índice de prioridade (padrão: fica de fora)")
     args = parser.parse_args()
+
+    if not args.sem_banco:
+        # testa o banco antes: se falhar só no fim, perde vários minutos de processamento
+        get_db_connection().close()
 
     df, resumo_limpeza = passo_1(args.ano, args.regiao)
     print(f"  {resumo_limpeza['vinculos_validos']:,} vínculos válidos de {resumo_limpeza['linhas_lidas']:,} lidos"

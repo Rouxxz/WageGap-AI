@@ -1,6 +1,8 @@
 /*
   sessao.js — usuário e token de sessão salvos no navegador
-  Usado pela tela de login e pelo dashboard. Carregue depois do config.js.
+  Usado pela tela de login e pelo dashboard.
+  No login, carregue depois do config.js. No dashboard, vai no <head>, antes de
+  tudo (não depende do config.js).
 
   O token (JWT) vem da API no login (ou depois do código 2FA) e vai no
   cabeçalho "Authorization: Bearer <token>" de cada chamada (ver apiFetch,

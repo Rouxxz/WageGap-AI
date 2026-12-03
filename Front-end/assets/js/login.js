@@ -606,6 +606,27 @@ if(location.search.includes(SESSAO_EXPIRADA_PARAM)){
   }
 }
 
+/*
+  Botão "voltar" depois do logout: o navegador pode restaurar esta página do
+  back/forward cache, congelada como estava (botão em "Entrando...", senha
+  digitada). Nesse caso nenhum script roda de novo, então destrava a tela aqui.
+  Se ainda houver sessão, segue para o dashboard, como na proteção do topo.
+*/
+window.addEventListener('pageshow', (evento) => {
+  if(!evento.persisted) return;
+
+  if(temSessao()){
+    window.location.replace('dashboard.html');
+    return;
+  }
+
+  setLoadingLogin(false);
+  setLoadingSignup(false);
+  codeSubmitBtn.disabled = false;
+  if(codeModal.open) codeModal.close();
+  loginSenhaInput.value = '';
+});
+
 /* Se o endereço mudar com a página já aberta (ex: botão voltar), acompanha */
 window.addEventListener('hashchange', () => {
 

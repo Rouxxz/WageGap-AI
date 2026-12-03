@@ -341,8 +341,9 @@ formExcluir.addEventListener('submit', async (e) => {
   try{
     await enviarJSON(`${API_URL}/users/me`, 'DELETE', { senha });
 
-    limparSessao();   // sessao.js: apaga usuário e token
-    window.location.href = '../pages/login.html';
+    // Igual ao "Sair": apaga usuário e token e vai ao login com location.replace,
+    // então o "voltar" do navegador não passa mais pelo dashboard.
+    encerrarSessao(false);   // sessao.js
   } catch(error){
     erroExcluir.textContent = error.message;
     botao.disabled = false;

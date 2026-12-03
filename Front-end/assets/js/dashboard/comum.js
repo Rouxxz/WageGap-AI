@@ -9,7 +9,7 @@
 // o back-end já devolveu o usuário como objeto e como lista
 function getUsuario(){
 
-  const userStorage = localStorage.getItem('user');
+  const userStorage = localStorage.getItem(SESSAO_USER_KEY);   // sessao.js
   if(!userStorage) return null;
 
   try{
